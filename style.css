@@ -1,0 +1,124 @@
+/* Interfaccia ispirata alle carte nautiche: acqua chiara, terra camoscio, note in magenta. */
+:root {
+  --carta: #e9efea; --carta2: #d3e2e0; --ink: #16323b; --ink2: #48626a;
+  --magenta: #a62464; --buff: #ecd391; --rosso: #b3392b;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --m: 12px;
+}
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+html, body { height: 100%; overflow: hidden; background: #5f9a98; color: var(--ink); font: 15px/1.4 var(--sans); }
+canvas#laguna { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; cursor: grab; }
+canvas#laguna:active { cursor: grabbing; }
+button { font: inherit; font-weight: 600; color: var(--ink); background: transparent; border: 1px solid var(--ink); border-radius: 3px; padding: 7px 13px; cursor: pointer; }
+button:hover:not(:disabled) { background: var(--carta2); }
+button:disabled { opacity: .45; cursor: not-allowed; }
+button.pieno { background: var(--ink); color: var(--carta); }
+button.pieno:hover:not(:disabled) { background: #24505d; }
+:focus-visible { outline: 3px solid var(--magenta); outline-offset: 2px; }
+h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; text-wrap: balance; }
+h2 { font-size: 27px; } h3 { font-size: 19px; }
+.carta { background: var(--carta); border: 1px solid var(--ink); border-radius: 4px; box-shadow: 0 2px 10px rgb(10 30 38 / .28); }
+.num { font-variant-numeric: tabular-nums; }
+.piano { color: var(--ink2); } .male { color: var(--rosso); } .nota { color: var(--magenta); }
+
+/* Copertina */
+#copertina { position: fixed; left: clamp(20px, 7vw, 110px); bottom: clamp(32px, 11vh, 120px); max-width: 470px; color: #f6f5ea; text-shadow: 0 1px 14px rgb(8 28 36 / .75); }
+#copertina h1 { font: 600 clamp(72px, 14vw, 156px)/.85 var(--serif); letter-spacing: -.035em; margin-left: -.04em; }
+#copertina p { font-size: 18px; margin: 22px 0; text-wrap: pretty; }
+#copertina button { font-size: 17px; padding: 11px 22px; background: var(--carta); text-shadow: none; }
+#copertina button.pieno { background: var(--ink); border-color: var(--carta); }
+.riga { display: flex; gap: 10px; flex-wrap: wrap; }
+body.titolo .gioco, body:not(.titolo) #copertina { display: none !important; }
+body.titolo::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(75deg, rgb(12 38 48 / .72), transparent 62%); }
+#copertina { z-index: 1; }
+
+/* In alto a sinistra */
+#alto { position: fixed; top: var(--m); left: var(--m); width: min(680px, calc(100vw - 300px - var(--m) * 3)); display: flex; flex-direction: column; gap: 8px; align-items: flex-start; pointer-events: none; }
+#alto > * { pointer-events: auto; }
+#risorse { display: flex; max-width: 100%; padding: 6px 4px; }
+.ris { padding: 1px 9px; border-right: 1px solid #b4c8c7; min-width: 68px; white-space: nowrap; }
+.ris:last-child { border: 0; }
+.ris span { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--ink2); }
+.ris i { width: 9px; height: 9px; border-radius: 50%; border: 1px solid var(--ink); }
+.ris b { font-size: 18px; line-height: 1.2; } .ris small { font-size: 12px; margin-left: 4px; }
+#capitolo { width: 300px; padding: 10px 14px; }
+#capitolo summary { font: 600 18px/1.2 var(--serif); cursor: pointer; }
+#capitolo p { font-size: 14px; margin: 6px 0; color: var(--ink2); }
+#capitolo ul { list-style: none; padding: 0; font-size: 14px; }
+#capitolo li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid #b4c8c7; }
+#capitolo li.fatto { color: var(--ink2); text-decoration: line-through; }
+
+/* Marea */
+#lato { position: fixed; top: var(--m); right: var(--m); width: 300px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 24px); }
+#marea { padding: 0 0 6px; overflow: hidden; flex: none; }
+#marea::before { content: ""; display: block; height: 5px; background: repeating-linear-gradient(90deg, var(--ink) 0 25px, var(--carta) 25px 50px); border-bottom: 1px solid var(--ink); }
+#marea header { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 12px 0; font-size: 13px; }
+#marea header b { font-size: 20px; white-space: nowrap; }
+#marea svg { display: block; width: 100%; }
+#marea text { font: 11px var(--sans); fill: var(--ink2); }
+#marea .picco { font-weight: 700; font-size: 12px; fill: var(--ink); } #marea .alto { fill: var(--rosso); }
+#scheda { padding: 14px; overflow: auto; }
+#scheda p { font-size: 14px; margin: 7px 0; }
+#scheda .testa { display: flex; justify-content: space-between; align-items: start; gap: 8px; }
+.chiudi { border: 0; padding: 0 8px; font-size: 21px; line-height: 1.2; }
+#scheda .riga { margin-top: 10px; gap: 6px; } #scheda .riga button { font-size: 14px; padding: 6px 10px; }
+
+/* In basso */
+#basso { position: fixed; bottom: max(var(--m), env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); max-width: calc(100vw - 24px); display: flex; flex-direction: column; align-items: center; gap: 7px; pointer-events: none; }
+#basso > * { pointer-events: auto; }
+#avviso { padding: 7px 13px; font-size: 14px; max-width: 560px; text-align: center; }
+#comandi { display: flex; padding: 4px; gap: 12px; }
+#comandi div { display: flex; gap: 2px; }
+#comandi button { border: 0; padding: 6px 11px; font-size: 14px; min-height: 34px; }
+#comandi [aria-pressed=true] { background: var(--ink); color: var(--carta); }
+#cantiere { display: flex; max-width: 100%; overflow-x: auto; padding: 4px; gap: 2px; scrollbar-width: thin; }
+#cantiere button { border: 1px solid transparent; padding: 2px 5px 5px; min-width: 86px; flex: none; font-size: 13px; line-height: 1.2; text-align: center; }
+#cantiere canvas { display: block; width: 72px; height: 58px; margin: auto; }
+#cantiere small { display: block; font-weight: 500; font-size: 12px; color: var(--ink2); white-space: nowrap; }
+#cantiere button[aria-pressed=true] { background: var(--buff); border-color: var(--ink); }
+#cantiere button.caro canvas { opacity: .5; } #cantiere button.caro small { color: var(--rosso); }
+
+/* Messaggi */
+#messaggi { position: fixed; top: 128px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; pointer-events: none; width: min(400px, 90vw); z-index: 3; }
+#messaggi p { background: var(--ink); color: var(--carta); padding: 8px 15px; border-radius: 3px; font-size: 14px; animation: su .25s ease-out; }
+#messaggi p.male { background: var(--rosso); }
+@keyframes su { from { opacity: 0; transform: translateY(8px); } }
+
+/* Finestre */
+dialog { margin: auto; width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; background: var(--carta); color: var(--ink); border: 1px solid var(--ink); border-radius: 4px; padding: 26px; box-shadow: 0 0 0 5px var(--carta), 0 0 0 6px var(--ink), 0 14px 50px rgb(8 28 36 / .5); }
+dialog::backdrop { background: rgb(14 40 50 / .45); }
+dialog p { margin: 12px 0; text-wrap: pretty; }
+dialog .scelte { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+dialog .scelte button { text-align: left; display: flex; justify-content: space-between; gap: 14px; align-items: center; }
+dialog .scelte small { font-weight: 500; font-size: 13px; text-align: right; }
+dialog button:not(.pieno):not(.chiudi) small { color: var(--ink2); }
+dialog table { width: 100%; border-collapse: collapse; margin: 14px 0; font-size: 14px; }
+dialog td, dialog th { padding: 8px 4px; border-top: 1px solid #b4c8c7; text-align: left; font-weight: 400; }
+dialog thead th { border: 0; font-size: 13px; color: var(--ink2); }
+dialog td button { padding: 5px 9px; font-size: 13px; margin: 1px; }
+dialog select { font: inherit; font-size: 14px; padding: 5px; background: #fff; border: 1px solid var(--ink); border-radius: 3px; color: var(--ink); }
+.voto { font: 600 34px/1.1 var(--serif); color: var(--magenta); }
+
+@media (max-width: 1000px) {
+  :root { --m: 6px; }
+  #alto { width: auto; right: 6px; gap: 5px; }
+  #risorse { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); padding: 4px 0; }
+  .ris { min-width: 0; padding: 0 4px; text-align: center; }
+  .ris span { font-size: 11px; justify-content: center; } .ris i { display: none; }
+  .ris b { font-size: 15px; } .ris small { display: block; margin: 0; font-size: 11px; }
+  #capitolo { width: calc(50vw - 9px); padding: 7px 10px; } #capitolo[open] { width: 100%; z-index: 2; }
+  #capitolo summary { font-size: 15px; }
+  #lato { top: 74px; width: min(300px, calc(50vw - 9px)); }
+  #lato:has(#scheda:not([hidden])) { z-index: 2; }
+  #scheda { position: fixed; left: 6px; right: 6px; bottom: 176px; max-height: 46dvh; }
+  #comandi { gap: 4px; } #comandi button { padding: 6px 9px; min-height: 40px; }
+  #cantiere { width: 100%; }
+  #basso { width: calc(100vw - 12px); max-width: none; }
+  #messaggi { top: 236px; }
+  #marea header { font-size: 12px; padding: 4px 8px 0; gap: 6px; } #marea header b { font-size: 16px; }
+  dialog { padding: 18px; }
+}
+@media (max-height: 520px) { #capitolo:not([open]) p { display: none; } #cantiere canvas { height: 34px; width: 42px; } }
+@media (prefers-reduced-motion: reduce) { #messaggi p { animation: none; } }

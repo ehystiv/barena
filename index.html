@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Barena, un gestionale di marea</title>
+<meta name="description" content="Fai crescere un’isola nella laguna veneta seguendo le maree, prima che arrivi l’Acqua Granda.">
+<meta name="theme-color" content="#16323b">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="src/main.js"></script>
+</head>
+<body class="titolo">
+<canvas id="laguna" tabindex="0" aria-label="Mappa dell’isola. Frecce per spostare il cursore, Invio per costruire o ispezionare."></canvas>
+
+<section id="copertina">
+  <h1>Barena</h1>
+  <p>Un’isola in laguna, quattro abitanti e la marea che sale ogni giorno. Avete due anni prima dell’Acqua Granda.</p>
+  <div class="riga">
+    <button class="pieno" id="continua" hidden>Continua</button>
+    <button id="nuova">Nuova partita</button>
+  </div>
+</section>
+
+<header id="alto" class="gioco">
+  <div id="risorse" class="carta"></div>
+  <details id="capitolo" class="carta"></details>
+</header>
+<aside id="lato" class="gioco">
+  <section id="marea" class="carta" aria-label="Bollettino delle maree"></section>
+  <section id="scheda" class="carta" hidden></section>
+</aside>
+<footer id="basso" class="gioco">
+  <p id="avviso" class="carta" hidden></p>
+  <div id="comandi" class="carta">
+    <div id="tempo" role="group" aria-label="Velocità">
+      <button data-act="speed:0" aria-label="Pausa" title="Pausa (spazio)">❙❙</button>
+      <button data-act="speed:1">1×</button>
+      <button data-act="speed:2">2×</button>
+      <button data-act="speed:4">4×</button>
+    </div>
+    <div id="voci">
+      <button data-act="market">Mercato</button>
+      <button data-act="people">Morale</button>
+      <button data-act="menu">Menu</button>
+    </div>
+  </div>
+  <div id="cantiere" class="carta" role="toolbar" aria-label="Costruzioni"></div>
+</footer>
+<div id="messaggi" aria-live="polite"></div>
+<dialog id="finestra"></dialog>
+<noscript>Per giocare serve JavaScript.</noscript>
+</body>
+</html>
