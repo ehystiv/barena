@@ -131,6 +131,10 @@ dialog select { font: inherit; font-size: 14px; padding: 5px; background: #fff; 
   #messaggi { top: 236px; }
   #marea header { font-size: 12px; padding: 4px 8px 0; gap: 6px; } #marea header b { font-size: 16px; }
   dialog { padding: 18px; }
+  dialog table:has(select) { font-size: 13px; }
+  dialog table:has(select) :is(td, th) { padding: 7px 2px; }
+  dialog table:has(select) td button { display: block; padding: 5px 7px; }
+  dialog select { width: 74px; font-size: 13px; padding: 5px 2px; }
 }
 @media (max-height: 520px) { #capitolo:not([open]) p { display: none; } #cantiere canvas { height: 34px; width: 42px; } }
 @media (prefers-reduced-motion: reduce) { #messaggi p { animation: none; } }
