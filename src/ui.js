@@ -194,10 +194,10 @@ export function finale(s) {
   <div class="scelte"><button class="pieno" data-act="dismiss">Continua a vivere sull’isola</button><button data-act="restart">Nuova isola</button></div>`);
 }
 
-export function menu(sound, online) {
-  dialog(`<h2>Menu</h2><p>La partita si salva da sola a ogni alba${online ? '' : ', su questo dispositivo'}.</p><div class="scelte">
+export function menu(sound, cloud) {
+  dialog(`<h2>Menu</h2><p>La partita si salva da sola a ogni alba${cloud.user ? ', anche online' : ', su questo dispositivo'}.</p><div class="scelte">
   <button class="pieno" data-act="dismiss">Torna all’isola</button><button data-act="sound">Suono: ${sound ? 'acceso' : 'spento'}</button><button data-act="help">Come si gioca</button>
-  ${online ? '<button data-act="online">Salvataggio online</button>' : ''}<button data-act="export">Esporta il salvataggio</button><button data-act="import">Importa un salvataggio</button><button data-act="restart">Nuova partita</button></div>`);
+  ${cloud.on ? `<button data-act="online">${cloud.user ? 'Salvataggio online' : 'Accedi con Google'}</button>` : ''}<button data-act="export">Esporta il salvataggio</button><button data-act="import">Importa un salvataggio</button><button data-act="restart">Nuova partita</button></div>`);
 }
 export function confirmRestart(online) {
   dialog(`<h2>Ricominciare?</h2><p>L’isola attuale verrà cancellata. Se vuoi tenerla, prima esporta il salvataggio dal menu.${online ? ' Verrà sostituita anche la partita online.' : ''}</p><div class="scelte"><button data-act="fresh">Cancella e ricomincia</button><button class="pieno" data-act="dismiss">Tieni questa isola</button></div>`);
