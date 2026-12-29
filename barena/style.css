@@ -29,6 +29,7 @@ h2 { font-size: 27px; } h3 { font-size: 19px; }
 #copertina p { font-size: 18px; margin: 22px 0; text-wrap: pretty; }
 #copertina button { font-size: 17px; padding: 11px 22px; background: var(--carta); text-shadow: none; }
 #copertina button.pieno { background: var(--ink); border-color: var(--carta); }
+#copertina a { display: inline-block; margin-top: 18px; padding: 4px 0; color: inherit; text-underline-offset: 4px; }
 .riga { display: flex; gap: 10px; flex-wrap: wrap; }
 body.titolo .gioco, body:not(.titolo) #copertina { display: none !important; }
 body.titolo::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(75deg, rgb(12 38 48 / .72), transparent 62%); }
