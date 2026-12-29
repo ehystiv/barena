@@ -2,7 +2,8 @@ import { N, DAY_SECONDS, BUILDINGS, FINAL_DAY, RES, SEASONS } from './data.js';
 import * as S from './sim.js';
 import { View } from './render.js';
 import * as UI from './ui.js';
-import { openSession, prefs } from './session.js';
+import { store, prefs, onOtherTab } from './session.js';
+import { Cloud } from './cloud.js';
 import * as Audio from './audio.js';
 
 const { $ } = UI;
@@ -10,15 +11,17 @@ const cv = $('laguna');
 const view = new View(cv);
 const ui = { speed: 1, tool: null, selected: -1, playing: false };
 const queue = [];                       // finestre in attesa, una alla volta
-const session = await openSession();
-let s = null, bar = -1, lastSpeed = 1;
+let s = null, bar = -1, lastSpeed = 1, frozen = false;
 
 /* ---------- avvio ---------- */
 
 let saved = null;
-try { const raw = await session.store.load(); if (raw) saved = S.restore(raw); } catch { UI.toast('Il salvataggio precedente non è leggibile.', true); }
+try { const raw = await store.load(); if (raw) saved = S.restore(raw); } catch { UI.toast('Il salvataggio precedente non è leggibile.', true); }
 s = saved ?? S.newGame(20);
-if (saved) { $('continua').hidden = false; } else { $('nuova').classList.add('pieno'); s.t = 0.74; }
+if (!saved) s.t = 0.74;
+let written = saved ? body(saved) : '';
+function title() { $('continua').hidden = !saved; $('nuova').classList.toggle('pieno', !saved); }
+title();
 
 function enter(state, fresh) {
   s = state; bar = -1; queue.length = 0;
@@ -28,24 +31,78 @@ function enter(state, fresh) {
   $('capitolo').open = innerWidth > 1000;
   Audio.start(prefs.sound);
   $('finestra').close();
-  if (fresh) { save(); UI.welcome(); } else if (s.pending) queue.push(() => UI.event(s));
+  if (fresh) { save(); cloud.push(); UI.welcome(); } else if (s.pending) queue.push(() => UI.event(s));
   refresh();
 }
 $('continua').onclick = () => enter(s, false);
-$('nuova').onclick = () => (saved ? UI.confirmRestart() : enter(S.newGame(), true));
+$('nuova').onclick = () => (saved ? UI.confirmRestart(!!cloud.user) : enter(S.newGame(), true));
 
 let warned = false;
+// `last` cambia solo se la partita è cambiata: è così che il cloud riconosce una copia intatta.
+function body(x) { return JSON.stringify({ ...x, last: 0 }); }
+function stamp() { const b = body(s); if (b !== written) { written = b; s.last = Date.now(); } }
 async function save() {
-  if (!(await session.store.save(s)) && !warned) { warned = true; UI.toast('Il browser non permette di salvare. Usa Esporta dal menu.', true); }
+  if (frozen) return;
+  stamp();
+  if (!(await store.save(s)) && !warned) { warned = true; UI.toast('Il browser non permette di salvare. Usa Esporta dal menu.', true); }
 }
-addEventListener('visibilitychange', () => { if (document.hidden && ui.playing) save(); });
+document.addEventListener('visibilitychange', () => {
+  if (frozen) return;
+  if (document.hidden) { if (ui.playing) save(); cloud.hide(); } else cloud.show(s.last);
+});
+
+/* ---------- salvataggio online ---------- */
+
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+const calm = async () => { while ($('finestra').open || queue.length) await wait(200); };
+let keep = null;                        // risposta attesa alla domanda "quale isola tieni?"
+const cloud = new Cloud({
+  save() { if (ui.playing) save(); return JSON.stringify(s); },
+  last: () => s.last,
+  blank: () => !ui.playing && !saved,
+  check: (text) => { try { S.restore(JSON.parse(text)); return true; } catch { return false; } },
+  async ask(text) {
+    if ($('finestra').dataset.view === 'online') $('finestra').close();
+    await calm();
+    const there = S.restore(JSON.parse(text));
+    for (;;) {                          // alcuni browser chiudono comunque la finestra con Esc: si richiede
+      UI.which(s, there);
+      const v = await new Promise((r) => { keep = r; });
+      if (v) return v;
+    }
+  },
+  async pull(text) {
+    await calm();
+    const x = S.restore(JSON.parse(text));
+    written = body(x); saved = x;
+    if (ui.playing) enter(x, false); else { s = x; view.water = null; title(); }
+    await store.save(x);
+    UI.toast('Partita online caricata.');
+  },
+  gone() { UI.toast('Non sei più collegato. La partita resta in questo browser.'); },
+  changed() { UI.cover(cloud); if ($('finestra').open && $('finestra').dataset.view === 'online' && cloud.user) UI.online(cloud); },
+});
+UI.cover(cloud);
+cloud.start(saved ? s.last : NaN);
+onOtherTab(() => { frozen = true; cloud.on = false; cloud.user = null; ui.speed = 0; Audio.mute(true); UI.elsewhere(); });
+
+const problem = (e) => (/blocked/.test(e.code) ? 'Il browser ha bloccato la finestra di Google. Consentila e riprova.' : /closed|cancelled/.test(e.code) ? 'Accesso annullato.' : 'Non riuscito. Riprova.');
+async function attempt(job, view_, message) {
+  UI.outcome('', false);
+  try {
+    await job();
+    if ($('finestra').dataset.view === view_) $('finestra').close();
+    UI.toast(message);
+  } catch (e) { console.warn(e.code || e.message); UI.outcome(problem(e)); }
+}
 
 /* ---------- ciclo ---------- */
 
 let prev = performance.now(), hudIn = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - prev) / 1000); prev = now;
-  if (ui.playing) {
+  if (ui.playing && !frozen) {
+    cloud.tick(dt);
     if (!$('finestra').open) {
       if (queue.length) queue.shift()();
       else if (ui.speed) react(S.tick(s, (dt * ui.speed) / DAY_SECONDS));
@@ -118,15 +175,27 @@ const actions = {
   toggle: () => { const b = s.tiles[ui.selected].b; b.off = !b.off; refresh(); },
   market: () => UI.market(s),
   people: () => UI.people(s),
-  menu: () => UI.menu(prefs.sound),
+  menu: () => UI.menu(prefs.sound, cloud.on),
   help: () => UI.welcome(),
   dismiss: () => $('finestra').close(),
-  restart: () => UI.confirmRestart(),
+  restart: () => UI.confirmRestart(!!cloud.user),
   fresh: () => enter(S.newGame(), true),
-  sound: () => { prefs.sound = !prefs.sound; Audio.mute(!prefs.sound); UI.menu(prefs.sound); },
+  sound: () => { prefs.sound = !prefs.sound; Audio.mute(!prefs.sound); UI.menu(prefs.sound, cloud.on); },
   sell: (r, n) => { const x = S.sell(s, r, +n); if (x.n) Audio.play.moneta(); react(S.progress(s)); UI.market(s); refresh(); },
   buy: (r, n) => { if (S.buy(s, r, +n).n) Audio.play.moneta(); UI.market(s); refresh(); },
   choose: (k) => { const text = S.choose(s, +k); if (text) { $('finestra').close(); UI.toast(text); react(S.progress(s)); save(); refresh(); } },
+  online: () => {
+    UI.online(cloud);
+    // La finestra di Google va aperta nel clic: la libreria deve essere già pronta.
+    if (!cloud.user) cloud.load().then(() => UI.outcome(''), () => UI.outcome('Nessun collegamento. Riprova più tardi.', false));
+  },
+  login: () => attempt(() => cloud.signIn(), 'login', 'Accesso riuscito.'),
+  cloudsave: () => cloud.push(),
+  logout: async () => { $('finestra').close(); try { await cloud.signOut(); UI.toast('Sei uscito. La partita resta in questo browser.'); } catch { UI.toast('Non riuscito. Riprova.', true); } },
+  erase: () => UI.erase(),
+  eraseyes: () => attempt(() => cloud.erase(), 'erase', 'Dati online cancellati.'),
+  keep: (v) => { const r = keep; keep = null; $('finestra').close(); r?.(v); },
+  reload: () => location.reload(),
   export: () => {
     const a = document.createElement('a'), url = URL.createObjectURL(new Blob([JSON.stringify(s)], { type: 'application/json' }));
     a.href = url; a.download = `barena-giorno-${s.day}.json`; a.click();
@@ -152,7 +221,7 @@ document.addEventListener('change', (e) => {
 });
 $('finestra').addEventListener('cancel', (e) => { if ($('finestra').dataset.closable === 'false') e.preventDefault(); });
 // Se il browser chiude comunque un evento senza scelta, lo si ripropone.
-$('finestra').addEventListener('close', () => { if (ui.playing && s.pending && !queue.length) queue.push(() => { if (s.pending) UI.event(s); }); });
+$('finestra').addEventListener('close', () => { const r = keep; keep = null; r?.(null); if (frozen) { UI.elsewhere(); return; } if (ui.playing && s.pending && !queue.length) queue.push(() => { if (s.pending) UI.event(s); }); });
 
 /* ---------- puntatore, tocco, tastiera ---------- */
 

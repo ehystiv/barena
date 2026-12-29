@@ -29,6 +29,13 @@ h2 { font-size: 27px; } h3 { font-size: 19px; }
 #copertina p { font-size: 18px; margin: 22px 0; text-wrap: pretty; }
 #copertina button { font-size: 17px; padding: 11px 22px; background: var(--carta); text-shadow: none; }
 #copertina button.pieno { background: var(--ink); border-color: var(--carta); }
+#copertina #accesso { font-size: 15px; margin: 18px 0 0; }
+#copertina #accesso button { font-size: 15px; padding: 4px 0; background: none; border: 0; color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.copie { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0; }
+.copie button { text-align: left; font-weight: 400; padding: 14px; }
+.copie b { display: block; font: 600 19px/1.2 var(--serif); margin-bottom: 6px; }
+.copie span { display: block; font-size: 14px; }
+dialog a { color: var(--magenta); }
 .riga { display: flex; gap: 10px; flex-wrap: wrap; }
 body.titolo .gioco, body:not(.titolo) #copertina { display: none !important; }
 body.titolo::before { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(75deg, rgb(12 38 48 / .72), transparent 62%); }

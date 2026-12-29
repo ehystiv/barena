@@ -132,8 +132,9 @@ function sheet(s, ui) {
 
 /* ---------- finestre ---------- */
 
-export function dialog(content, closable = true) {
+export function dialog(content, closable = true, view = '') {
   const d = $('finestra');
+  d.dataset.view = view;
   d.dataset.closable = closable;
   d.innerHTML = content;
   if (!d.open) d.showModal();
@@ -193,11 +194,57 @@ export function finale(s) {
   <div class="scelte"><button class="pieno" data-act="dismiss">Continua a vivere sull’isola</button><button data-act="restart">Nuova isola</button></div>`);
 }
 
-export function menu(sound) {
-  dialog(`<h2>Menu</h2><p>La partita si salva da sola a ogni alba, su questo dispositivo.</p><div class="scelte">
+export function menu(sound, online) {
+  dialog(`<h2>Menu</h2><p>La partita si salva da sola a ogni alba${online ? '' : ', su questo dispositivo'}.</p><div class="scelte">
   <button class="pieno" data-act="dismiss">Torna all’isola</button><button data-act="sound">Suono: ${sound ? 'acceso' : 'spento'}</button><button data-act="help">Come si gioca</button>
-  <button data-act="export">Esporta il salvataggio</button><button data-act="import">Importa un salvataggio</button><button data-act="restart">Nuova partita</button></div>`);
+  ${online ? '<button data-act="online">Salvataggio online</button>' : ''}<button data-act="export">Esporta il salvataggio</button><button data-act="import">Importa un salvataggio</button><button data-act="restart">Nuova partita</button></div>`);
 }
-export function confirmRestart() {
-  dialog(`<h2>Ricominciare?</h2><p>L’isola attuale verrà cancellata. Se vuoi tenerla, prima esporta il salvataggio dal menu.</p><div class="scelte"><button data-act="fresh">Cancella e ricomincia</button><button class="pieno" data-act="dismiss">Tieni questa isola</button></div>`);
+export function confirmRestart(online) {
+  dialog(`<h2>Ricominciare?</h2><p>L’isola attuale verrà cancellata. Se vuoi tenerla, prima esporta il salvataggio dal menu.${online ? ' Verrà sostituita anche la partita online.' : ''}</p><div class="scelte"><button data-act="fresh">Cancella e ricomincia</button><button class="pieno" data-act="dismiss">Tieni questa isola</button></div>`);
+}
+
+/* ---------- salvataggio online ---------- */
+
+const privacy = '<p><a href="privacy.html" target="_blank" rel="noopener">Informativa sulla privacy</a></p>';
+const time = (ms) => new Date(ms).toLocaleTimeString('it-IT', { timeStyle: 'short' });
+const STATUS = {
+  off: () => 'Non hai fatto accesso.', wait: () => 'Collegamento in corso.',
+  ok: (c) => `Salvata online alle ${time(c.savedAt)}.`, empty: () => 'Non c’è ancora nessuna partita da salvare.',
+  error: () => 'Nessun collegamento. La partita resta salva in questo browser.', ask: () => 'Scegli quale partita tenere.',
+  newer: () => 'La partita online viene da una versione più nuova del gioco. Ricarica la pagina.',
+};
+const who = (u) => u.email || u.displayName || 'account Google';
+
+export function cover(cloud) {
+  const p = $('accesso');
+  p.hidden = !cloud.on;
+  if (p.hidden) return;
+  if (cloud.user) { p.innerHTML = '<span></span> <button data-act="online">Gestisci</button>'; p.firstChild.textContent = `Accesso fatto: ${who(cloud.user)}.`; }
+  else p.innerHTML = cloud.status === 'wait' ? 'Collegamento in corso.' : 'Hai già una partita online? <button data-act="online">Accedi con Google</button>';
+}
+export function online(cloud) {
+  if (!cloud.user) {
+    dialog(`<h2>Accedi con Google</h2><p>Facoltativo: serve a ritrovare la tua isola su ogni dispositivo.</p>
+    <p>Il gioco conserva online la tua partita. Google Firebase conserva anche nome, email e foto del tuo account. Puoi cancellare tutto da questa finestra.</p>${privacy}
+    <p id="esito" class="nota" role="status"></p><div class="scelte"><button class="pieno" id="google" data-act="login" disabled>Continua con Google</button><button data-act="dismiss">Non ora</button></div>`, true, 'login');
+    return;
+  }
+  dialog(`<h2>Salvataggio online</h2><p><b id="chi"></b><br><span role="status">${(STATUS[cloud.status] ?? STATUS.wait)(cloud)}</span></p>${privacy}
+  <div class="scelte"><button class="pieno" data-act="dismiss">Chiudi</button><button data-act="cloudsave">Salva online ora</button><button data-act="logout">Esci</button><button data-act="erase">Cancella i dati online</button></div>`, true, 'online');
+  $('chi').textContent = who(cloud.user);
+}
+export function erase() {
+  dialog(`<h2>Cancellare i dati online?</h2><p>Cancelliamo la partita online e il tuo accesso. La partita in questo browser resta. Google può chiederti di accedere di nuovo.</p>
+  <p id="esito" class="nota" role="status"></p><div class="scelte"><button data-act="eraseyes" id="google">Sì, cancella</button><button class="pieno" data-act="dismiss">Annulla</button></div>`, true, 'erase');
+}
+export function outcome(text, ready = true) {
+  if ($('esito')) $('esito').textContent = text;
+  if ($('google')) $('google').disabled = !ready;
+}
+export function which(here, there) {
+  const card = (s, title, v) => `<button data-act="keep:${v}"><b>${title}</b><span>${S.dateLabel(s.day)}</span><span>${s.pop} abitanti, ${n0(s.res.ducati)} ducati</span><span>${s.last ? `Ultimo gioco: ${new Date(s.last).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}` : ''}</span></button>`;
+  dialog(`<h2>Quale isola tieni?</h2><p>Le due partite sono diverse. Quella che non scegli viene sostituita.</p><div class="copie">${card(here, 'In questo browser', 'local')}${card(there, 'Online', 'online')}</div>`, false, 'which');
+}
+export function elsewhere() {
+  dialog('<h2>Barena è aperta in un’altra scheda</h2><p>Per non perdere nulla si gioca in una scheda alla volta.</p><div class="scelte"><button class="pieno" data-act="reload">Gioca qui</button></div>', false, 'elsewhere');
 }

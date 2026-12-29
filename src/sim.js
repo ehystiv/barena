@@ -75,7 +75,7 @@ const building = (type) => ({ type, dmg: 0, ruin: false, off: false });
 
 export function newGame(seed = (Math.random() * 2 ** 31) | 0) {
   const s = {
-    v: SAVE_VERSION, seed, rng: seed, day: 1, t: 0.24, tiles: [],
+    v: SAVE_VERSION, last: 0, seed, rng: seed, day: 1, t: 0.24, tiles: [],
     res: { ducati: 130, legna: 40, pesce: 32, sale: 0, vetro: 0 },
     pop: 4, morale: 50, mood: 0, hungry: false, chapter: 0,
     stats: { sold: { legna: 0, pesce: 0, sale: 0, vetro: 0 }, made: { legna: 0, pesce: 0, sale: 0, vetro: 0 }, floods: 0 },
@@ -421,6 +421,7 @@ export function restore(raw) {
   const num = (v, lo = -1e9, hi = 1e9) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : bad());
   const s = newGame(num(raw.seed) | 0);
   s.rng = num(raw.rng, -(2 ** 31), 2 ** 31) | 0;
+  s.last = num(raw.last ?? 0, 0, 1e15);     // assente nei salvataggi più vecchi
   s.day = Math.floor(num(raw.day, 1)); s.t = num(raw.t, 0, 0.9999);
   s.pop = Math.floor(num(raw.pop, 2)); s.morale = num(raw.morale, 0, 100); s.mood = num(raw.mood, -100, 100);
   s.hungry = raw.hungry === true; s.chapter = Math.floor(num(raw.chapter, 0, CHAPTERS.length));

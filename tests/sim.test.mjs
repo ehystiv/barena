@@ -91,6 +91,11 @@ test('salvataggio: andata e ritorno, e rifiuto dei dati corrotti', () => {
   assert.throws(() => S.restore(evil));
 });
 
+test('i salvataggi senza data si leggono ancora', () => {
+  const old = JSON.parse(JSON.stringify(S.newGame(5))); delete old.last;
+  assert.equal(S.restore(old).last, 0);
+});
+
 test('i capitoli chiedono solo edifici già sbloccati', () => {
   assert.equal(CHAPTERS.length, 4);
   for (const d of Object.values(BUILDINGS)) for (const r in { ...d.out, ...d.use }) assert.ok(GOODS.includes(r));

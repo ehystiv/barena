@@ -1,5 +1,4 @@
-// Unico punto che sa CHI gioca e DOVE si salva. Il resto del gioco usa solo `session.store`.
-// Per il login Google basta aggiungere qui un archivio con gli stessi tre metodi (vedi README).
+// Salvataggio nel browser: è sempre la prima copia della partita. Quella online (cloud.js) la segue.
 
 export class LocalStore {
   constructor(userId) { this.key = `barena:salvataggio:${userId}`; }
@@ -12,9 +11,13 @@ export class LocalStore {
   async clear() { try { localStorage.removeItem(this.key); } catch { /* archivio non disponibile */ } }
 }
 
-export async function openSession() {
-  const user = { id: 'ospite', name: 'Ospite' };
-  return { user, store: new LocalStore(user.id) };
+export const store = new LocalStore('ospite');
+
+// Una sola scheda alla volta: due partite aperte si sovrascriverebbero a vicenda.
+export function onOtherTab(f) {
+  const TAB = 'barena:scheda', id = Math.random().toString(36).slice(2);
+  try { localStorage.setItem(TAB, id); } catch { return; }
+  addEventListener('storage', (e) => { if (e.key === TAB && e.newValue && e.newValue !== id) f(); });
 }
 
 export const prefs = {
