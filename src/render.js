@@ -24,6 +24,8 @@ function ambient(t) {
   const [a, ca] = SKY[k - 1], [b, cb] = SKY[k], f = (t - a) / (b - a || 1);
   return ca.map((c, i) => lerp(c, cb[i], f));
 }
+const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16));
+const SAND = [178, 190, 146], SHOAL = [104, 176, 166], FINE = 8;   // FINE: punti per lato di casella nei bassifondi
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 
 export class View {
@@ -98,6 +100,7 @@ export class View {
     };
     boats.filter((o) => o.y < N * HH).forEach(drawBoat);
 
+    this.shoals(s, wz, season);
     const near = this.tool && this.hover >= 0 ? this.influence(s) : null;
     for (let i = 0; i < N * N; i++) this.tile(s, i, { wz, time, season, peak, at, lights, near });
     boats.filter((o) => o.y >= N * HH).forEach(drawBoat);
@@ -133,6 +136,53 @@ export class View {
     ctx.globalAlpha = 1;
   }
 
+  // Terreno sommerso: un'unica superficie dai bordi morbidi, sempre più velata con la profondità.
+  shoals(s, wz, season) {
+    const M = N + 2, W = M * FINE, key = `${Math.round(wz * 2)}|${season}|${s.tiles.map((t) => t.h).join('')}`;
+    if (this.shoalKey !== key) {
+      this.shoalKey = key;
+      const cv = this.shoal ??= Object.assign(document.createElement('canvas'), { width: W, height: W });
+      const g = cv.getContext('2d'), img = g.createImageData(W, W);
+      const tint = GROUND.map((c) => c && rgb(c[season]).map((v, k) => lerp(v, SAND[k], 0.6)));
+      const level = (x, y) => (x < 0 || y < 0 || x >= N || y >= N ? 0 : s.tiles[y * N + x].h);
+      for (let py = 0; py < W; py++) for (let px = 0; px < W; px++) {
+        const x = (px + 0.5) / FINE - 1.5, y = (py + 0.5) / FINE - 1.5, X = Math.floor(x), Y = Math.floor(y), f = x - X, h = y - Y;
+        let z = Math.sin(x * 4.1 + y * 1.7) * 1.1 + Math.sin(y * 5.3 - x * 2.3) * 1.1, land = 0;
+        const c = [0, 0, 0];
+        for (const [a, b, w] of [[X, Y, (1 - f) * (1 - h)], [X + 1, Y, f * (1 - h)], [X, Y + 1, (1 - f) * h], [X + 1, Y + 1, f * h]]) {
+          const l = level(a, b);
+          z += TOP[l] * w;
+          if (l) { land += w; for (let k = 0; k < 3; k++) c[k] += tint[l][k] * w; }
+        }
+        if (!land) continue;
+        const deep = Math.max(0, wz - z), edge = Math.max(0, Math.min(1, (z + 11) / 11));
+        const veil = 0.3 + 0.6 * Math.min(1, deep / 11), o = (py * W + px) * 4;
+        for (let k = 0; k < 3; k++) img.data[o + k] = lerp(c[k] / land, SHOAL[k], veil);
+        img.data[o + 3] = 255 * 0.92 * Math.exp(-deep / 18) * edge * edge * (3 - 2 * edge);
+      }
+      g.putImageData(img, 0, 0);
+    }
+    const { ctx } = this;
+    ctx.save();
+    ctx.transform(HW, HH, -HW, HH, 0, -wz);
+    ctx.drawImage(this.shoal, -1, -1, M, M);
+    ctx.restore();
+  }
+
+  // Riflessi del sole sul fondale basso.
+  ripples(b, seed, wz, z, time) {
+    const { ctx } = b, k = Math.max(0, 1 - (wz - z) / 14);
+    if (!k) return;
+    ctx.strokeStyle = '#f2fbef'; ctx.lineWidth = 0.9;
+    for (let n = 0; n < 3; n++) {
+      const u = 0.18 + hash(seed + n * 7) * 0.6, v = 0.18 + hash(seed + n * 7 + 3) * 0.6, w = 0.08 + hash(seed + n) * 0.09;
+      const drift = Math.sin(time * 0.5 + seed + n * 2) * 0.04, [x0, y0] = b.P(u + drift, v, wz), [x1, y1] = b.P(u + drift + w, v - w, wz);
+      ctx.globalAlpha = k * (0.16 + 0.16 * Math.sin(time * 0.9 + seed * 1.7 + n * 2.1));
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, y0 - 2.5, x1, y1); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+  }
+
   influence(s) {
     const d = BUILDINGS[this.tool];
     if (!d?.radius) return null;
@@ -147,10 +197,11 @@ export class View {
     if (t.h > 0) {
       const base = GROUND[t.h][e.season], tone = shade(base, 0.96 + (seed % 5) * 0.02);
       if (sunk) {
-        ctx.globalAlpha = Math.max(0.16, 0.6 - (wz - z) * 0.035);
-        b.poly(face(wz), tone);
-        ctx.globalAlpha = 1;
-      } else {
+        this.ripples(b, seed, wz, z, e.time);
+        // Con uno strumento in mano le caselle sommerse adatte tornano leggibili.
+        if (this.tool && !t.b && (BUILDINGS[this.tool]?.on.includes(t.h) || this.tool === 'rialza')) b.poly(face(wz), 'rgba(240,250,236,.10)', 'rgba(240,250,236,.55)');
+      }
+      else {
         const side = t.h === 4 ? '#cfc6b2' : '#8a6f55';
         b.poly([b.P(0, 1, wz - 1), b.P(1, 1, wz - 1), b.P(1, 1, z), b.P(0, 1, z)], shade(side, 0.88));
         b.poly([b.P(1, 0, wz - 1), b.P(1, 1, wz - 1), b.P(1, 1, z), b.P(1, 0, z)], shade(side, 0.68));
@@ -168,10 +219,10 @@ export class View {
       const base = t.h === 0 ? wz : z;
       ctx.save();
       if (sunk && t.h > 0) {            // la parte sotto il pelo dell'acqua non si vede
-        const l = b.P(0, 1, wz), m = b.P(1, 1, wz), r = b.P(1, 0, wz);
+        const l = b.P(0, 1, wz - 4), m = b.P(1, 1, wz - 4), r = b.P(1, 0, wz - 4);
         ctx.beginPath(); ctx.moveTo(...l); ctx.lineTo(...m); ctx.lineTo(...r); ctx.lineTo(r[0], r[1] - 170); ctx.lineTo(l[0], l[1] - 170); ctx.closePath(); ctx.clip();
       }
-      const a = { time: e.time, seed, season: e.season, stock: t.b.stock, active: !!y && !y.why, closed: e.peak >= 100 && s.t > 0.35 && s.t < 0.85 };
+      const a = { time: e.time, seed, season: e.season, stock: t.b.stock, afloat: Math.max(0, wz - base), active: !!y && !y.why, closed: e.peak >= 100 && s.t > 0.35 && s.t < 0.85 };
       const pen = brush(ctx, ox, oy - base, t.b.ruin || t.b.off ? null : e.lights);
       if (t.b.ruin) ruin(pen, seed); else ART[t.b.type](pen, a);
       ctx.restore();

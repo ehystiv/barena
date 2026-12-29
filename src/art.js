@@ -96,7 +96,7 @@ export const ART = {
     b.line(b.P(0.5, 0.5, 6 + s), b.P(0.5, 0.92, 8), net, 1); b.line(b.P(0.5, 0.5, 3), b.P(0.5, 0.92, 5), net, 1);
     b.ctx.setLineDash([]);
     for (const [u, v] of [[0.12, 0.2], [0.3, 0.35], [0.5, 0.5], [0.68, 0.35], [0.85, 0.2], [0.5, 0.72], [0.5, 0.92]]) b.post(u, v, -4, 13, '#584233', 2);
-    if (a.active) boat(b, 0.78, 0.72, 0, '#2d4a52', a);
+    if (a.active) boat(b, 0.78, 0.72, a.afloat ?? 0, '#2d4a52', a);
   },
   orto(b, a) {
     b.box(0.08, 0.08, 0.92, 0.92, 0, 2.5, '#7c5b40', '#86654a');
@@ -253,7 +253,7 @@ export const ART = {
     // bricole a strisce
     for (const u of [0.2, 0.55, 0.9]) for (let k = 0; k < 6; k++) b.line(b.P(u, 0.9, -4 + k * 5), b.P(u, 0.9, 1 + k * 5), k % 2 ? '#f0ead8' : '#b0306a', 2.6);
     b.post(0.88, 0.5, 8, 24, '#3a3330', 1.4); b.blob(0.88, 0.5, 25, 2.2, '#f6c66b'); b.glow(0.88, 0.5, 25, 1.8);
-    boat(b, 0.4, 0.95, 0, '#1f2b30', a);
+    boat(b, 0.4, 0.95, a.afloat ?? 0, '#1f2b30', a);
   },
 };
 
