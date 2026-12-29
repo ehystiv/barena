@@ -30,18 +30,21 @@ Non c’è una fase di build e tutti i percorsi sono relativi, quindi il gioco f
 | `src/render.js`, `src/art.js` | Mappa isometrica e disegni su canvas |
 | `src/ui.js`, `src/main.js` | Pannelli, comandi, ciclo di gioco |
 | `src/audio.js` | Suoni sintetizzati |
-| `src/session.js` | Chi gioca e dove si salva |
+| `src/session.js` | Salvataggio nel browser |
+| `src/cloud.js`, `src/cloud-config.js` | Salvataggio online e impostazioni Firebase |
 | `tests/` | Regole e bilanciamento, con un giocatore automatico |
 
-## Login con Google, in futuro
+## Salvataggio online
 
-GitHub Pages serve solo file statici: per salvare le partite nel cloud serve un servizio esterno, per esempio Firebase (Authentication e Firestore).
+Facoltativo, con lo stesso schema di Carapace: accesso con Google (Firebase Authentication) e un documento Firestore per giocatore. La copia nel browser resta la prima, quella online la segue ogni 5 minuti e quando si lascia la pagina. Se due dispositivi sono andati avanti separatamente, il gioco chiede quale isola tenere.
 
-Il gioco conosce solo `openSession()` in `src/session.js`, che restituisce `{ user, store }`. Lo `store` ha tre metodi asincroni: `load()`, `save(stato)` e `clear()`. I passi sono:
+Per attivarlo:
 
-1. creare un `CloudStore` con gli stessi metodi, che scrive in un documento per utente;
-2. fare in modo che `openSession()` lo usi quando c’è un utente collegato, e `LocalStore` altrimenti;
-3. aggiungere il pulsante di accesso in copertina e ricaricare la sessione dopo il login;
-4. al primo accesso, proporre di copiare nel cloud la partita locale.
+1. Crea un progetto nella [console di Firebase](https://console.firebase.google.com) e aggiungi un’app web.
+2. In **Authentication** abilita il provider **Google** e aggiungi `barena.ehystiv.dev` ai domini autorizzati.
+3. Crea il database **Firestore** (quello predefinito) e pubblica le regole di `firestore.rules`.
+4. Incolla `firebaseConfig` in `src/cloud-config.js`. Finché vale `null`, il login resta nascosto.
 
-Lo stato è JSON puro e passa sempre da `restore()`, che scarta i dati non validi. Le regole del database devono permettere a ogni utente di leggere e scrivere solo il proprio documento. Il dominio di Pages va aggiunto a quelli autorizzati.
+I valori di `firebaseConfig` sono pubblici per natura: a proteggere le partite sono le regole. `privacy.html` spiega ai giocatori quali dati vengono conservati.
+
+Firebase 13.5.1 (Apache 2.0) è incluso in `vendor/` e si carica solo quando si usa il login.
