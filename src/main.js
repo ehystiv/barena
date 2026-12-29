@@ -1,4 +1,4 @@
-import { N, DAY_SECONDS, BUILDINGS, FINAL_DAY, RES, SEASONS } from './data.js';
+import { N, DAY_SECONDS, BUILDINGS, CHAPTERS, DIFFICULTY, FINAL_DAY, RES, SEASONS } from './data.js';
 import * as S from './sim.js';
 import { View } from './render.js';
 import * as UI from './ui.js';
@@ -35,7 +35,7 @@ function enter(state, fresh) {
   refresh();
 }
 $('continua').onclick = () => enter(s, false);
-$('nuova').onclick = () => (saved ? UI.confirmRestart(!!cloud.user) : enter(S.newGame(), true));
+$('nuova').onclick = () => UI.newIsland(!!saved, !!cloud.user);
 
 let warned = false;
 // `last` cambia solo se la partita è cambiata: è così che il cloud riconosce una copia intatta.
@@ -124,6 +124,7 @@ function refresh() {
 function react(events) {
   for (const e of events) {
     if (e.type === 'colmo') {
+      if (e.fish.length) { UI.toast('La marea ha superato gli argini della valle: il pesce è scappato.', true); for (const i of e.fish) view.float(i, 'Vuota', '#ff9a86'); }
       if (e.hit.length) {
         Audio.play.allarme();
         UI.toast(`Acqua alta a ${e.peak} cm: ${e.hit.length} edifici allagati${e.lost.length ? `, ${e.lost.length} perduti` : ''}.`, true);
@@ -139,12 +140,15 @@ function react(events) {
       if (next.peak > 100) UI.toast(`Domani acqua alta: ${next.peak} cm.`, true);
       if ((s.day - 1) % 7 === 0) UI.toast(`${SEASONS[S.seasonOf(s.day)]}.`);
       if (s.day === FINAL_DAY - 3) UI.toast('Mancano tre giorni all’Acqua Granda.', true);
+      if (s.day === s.storm - 3) UI.toast('Mancano tre giorni all’ultima marea.', true);
       if (s.pending) queue.push(() => UI.event(s));
       save();
     } else if (e.type === 'capitolo') {
-      if (e.done < 3) { Audio.play.capitolo(); queue.push(() => UI.chapterDone(e.done)); }
+      if (e.done < CHAPTERS.length - 1) { Audio.play.capitolo(); queue.push(() => UI.chapterDone(s, e.done)); }
       save();
-    } else if (e.type === 'finale') { Audio.play.capitolo(); queue.push(() => UI.finale(s)); }
+    } else if (e.type === 'finale' || e.type === 'epilogo') { Audio.play.capitolo(); queue.push(() => UI.finale(s, e.type === 'epilogo')); }
+    else if (e.type === 'ordine') UI.toast(`Da Venezia chiedono ${s.order.n} di ${RES[s.order.r].name.toLowerCase()}.`);
+    else if (e.type === 'scaduto') UI.toast(`Ordine mancato: ${e.lost} ducati di penale.`, true);
   }
 }
 
@@ -176,12 +180,14 @@ const actions = {
   toggle: () => { const b = s.tiles[ui.selected].b; b.off = !b.off; refresh(); },
   market: () => UI.market(s),
   people: () => UI.people(s),
-  menu: () => UI.menu(prefs.sound, cloud),
+  deliver: () => { const o = S.deliver(s); if (!o) return; Audio.play.moneta(); UI.toast(`Ordine consegnato: +${o.pay} ducati.`); react(S.progress(s)); save(); refresh(); },
+  level: () => { s.level = (s.level + 1) % DIFFICULTY.length; save(); UI.menu(s, prefs.sound, cloud); refresh(); },
+  menu: () => UI.menu(s, prefs.sound, cloud),
   help: () => UI.welcome(),
   dismiss: () => $('finestra').close(),
-  restart: () => UI.confirmRestart(!!cloud.user),
-  fresh: () => enter(S.newGame(), true),
-  sound: () => { prefs.sound = !prefs.sound; Audio.mute(!prefs.sound); UI.menu(prefs.sound, cloud); },
+  restart: () => UI.newIsland(true, !!cloud.user),
+  fresh: (k) => enter(S.newGame(undefined, +k), true),
+  sound: () => { prefs.sound = !prefs.sound; Audio.mute(!prefs.sound); UI.menu(s, prefs.sound, cloud); },
   sell: (r, n) => { const x = S.sell(s, r, +n); if (x.n) Audio.play.moneta(); react(S.progress(s)); UI.market(s); refresh(); },
   buy: (r, n) => { if (S.buy(s, r, +n).n) Audio.play.moneta(); UI.market(s); refresh(); },
   choose: (k) => { const text = S.choose(s, +k); if (text) { $('finestra').close(); UI.toast(text); react(S.progress(s)); save(); refresh(); } },

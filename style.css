@@ -57,6 +57,10 @@ body.titolo::before { content: ""; position: fixed; inset: 0; z-index: 0; pointe
 #capitolo li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid #b4c8c7; }
 #capitolo li.fatto { color: var(--ink2); text-decoration: line-through; }
 
+#ordine { width: 300px; padding: 8px 14px; font-size: 14px; }
+#ordine p { display: flex; justify-content: space-between; align-items: center; gap: 4px 10px; flex-wrap: wrap; }
+#ordine b { font: 600 16px/1.3 var(--serif); } #ordine button { padding: 4px 10px; font-size: 14px; }
+
 /* Marea */
 #lato { position: fixed; top: var(--m); right: var(--m); width: 300px; display: flex; flex-direction: column; gap: 8px; max-height: calc(100dvh - 24px); }
 #marea { padding: 0 0 6px; overflow: hidden; flex: none; }
@@ -111,12 +115,13 @@ dialog select { font: inherit; font-size: 14px; padding: 5px; background: #fff; 
 @media (max-width: 1000px) {
   :root { --m: 6px; }
   #alto { width: auto; right: 6px; gap: 5px; }
-  #risorse { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); padding: 4px 0; }
+  #risorse { width: 100%; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px 0; }
   .ris { min-width: 0; padding: 0 4px; text-align: center; }
   .ris span { font-size: 11px; justify-content: center; } .ris i { display: none; }
   .ris b { font-size: 15px; } .ris small { display: block; margin: 0; font-size: 11px; }
   #capitolo { width: calc(50vw - 9px); padding: 7px 10px; } #capitolo[open] { width: 100%; z-index: 2; }
   #capitolo summary { font-size: 15px; }
+  #ordine { width: calc(50vw - 9px); padding: 6px 10px; font-size: 13px; }
   #lato { top: 74px; width: min(300px, calc(50vw - 9px)); }
   #lato:has(#scheda:not([hidden])) { z-index: 2; }
   #scheda { position: fixed; left: 6px; right: 6px; bottom: 176px; max-height: 46dvh; }

@@ -171,7 +171,7 @@ export class View {
         const l = b.P(0, 1, wz), m = b.P(1, 1, wz), r = b.P(1, 0, wz);
         ctx.beginPath(); ctx.moveTo(...l); ctx.lineTo(...m); ctx.lineTo(...r); ctx.lineTo(r[0], r[1] - 170); ctx.lineTo(l[0], l[1] - 170); ctx.closePath(); ctx.clip();
       }
-      const a = { time: e.time, seed, season: e.season, active: !!y && !y.why, closed: e.peak >= 100 && s.t > 0.35 && s.t < 0.85 };
+      const a = { time: e.time, seed, season: e.season, stock: t.b.stock, active: !!y && !y.why, closed: e.peak >= 100 && s.t > 0.35 && s.t < 0.85 };
       const pen = brush(ctx, ox, oy - base, t.b.ruin || t.b.off ? null : e.lights);
       if (t.b.ruin) ruin(pen, seed); else ART[t.b.type](pen, a);
       ctx.restore();

@@ -1,4 +1,4 @@
-import { RES, GOODS, BUILDINGS, RAISE, CHAPTERS, EVENTS, LEVELS, FINAL_DAY } from './data.js';
+import { RES, GOODS, BUILDINGS, RAISE, CHAPTERS, EVENTS, LEVELS, FINAL_DAY, DIFFICULTY, STORM_PEAK, VALLE } from './data.js';
 import * as S from './sim.js';
 import { icon } from './render.js';
 
@@ -23,10 +23,13 @@ export function toast(text, bad = false) {
 
 /* ---------- pannelli fissi ---------- */
 
+// Il merletto compare solo quando si può produrre.
+const shown = (s, r) => r !== 'merletto' || s.chapter >= 4 || s.res.merletto > 0;
+
 export function hud(s, ui) {
   const net = S.dailyNet(s), cap = S.capacity(s);
   const cell = (name, color, v, sub, bad, title) => `<div class="ris num" title="${title}"><span>${color ? `<i style="background:${color}"></i>` : ''}${name}</span><b>${v}</b><small class="${bad ? 'male' : 'piano'}">${sub}</small></div>`;
-  html($('risorse'), Object.entries(RES).map(([r, d]) => cell(d.name, d.color, n0(s.res[r]), sign(net[r]), net[r] < -0.05, `${d.name}: variazione prevista all’alba${r === 'ducati' ? '' : `, capienza ${cap}`}`)).join('')
+  html($('risorse'), Object.entries(RES).filter(([r]) => shown(s, r)).map(([r, d]) => cell(d.name, d.color, n0(s.res[r]), sign(net[r]), net[r] < -0.05, `${d.name}: variazione prevista all’alba${r === 'ducati' ? '' : `, capienza ${cap}`}`)).join('')
     + cell('Gente', '', s.pop, `su ${S.housing(s)}`, s.pop > S.housing(s), 'Abitanti e posti nelle case')
     + cell('Morale', '', Math.round(s.morale), S.moraleFactors(s).target >= s.morale - 1 ? 'stabile' : 'in calo', S.moraleFactors(s).target < s.morale - 1, 'Il morale cambia resa, tasse e nuovi arrivi'));
 
@@ -34,10 +37,15 @@ export function hud(s, ui) {
   $('capitolo').hidden = !c;
   if (c) html($('capitolo'), `<summary>${c.title}</summary><p>${c.text}</p><ul>${S.goals(s).map((g) => `<li class="${g.done ? 'fatto' : ''}"><span>${g.text}</span><span class="num">${g.now}/${g.of}</span></li>`).join('')}</ul>`);
 
+  const o = s.order, left = o ? o.due - s.day : 0;
+  $('ordine').hidden = !o;
+  if (o) html($('ordine'), `<p><b>Ordine da Venezia</b><span class="${left <= 1 ? 'male' : 'piano'}">${left > 1 ? `restano ${left} giorni` : left === 1 ? 'entro domani' : 'entro oggi'}</span></p><p class="num"><span>${n0(Math.min(o.n, s.res[o.r]))}/${o.n} ${RES[o.r].name.toLowerCase()} · ${o.pay} ducati</span><button data-act="deliver" ${s.res[o.r] >= o.n ? '' : 'disabled'}>Consegna</button></p>`);
+
   tideChart(s);
   document.querySelectorAll('#tempo button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.act === `speed:${ui.speed}`));
   document.querySelectorAll('#cantiere button').forEach((b) => {
-    const t = b.dataset.act.slice(5), cost = BUILDINGS[t]?.cost;
+    const t = b.dataset.act.slice(5), cost = BUILDINGS[t] && S.costOf(s, t);
+    if (cost) { const l = price(cost); if (b.lastChild.textContent !== l) { b.lastChild.textContent = l; b.title = `${BUILDINGS[t].name}: ${costText(cost)}`; } }
     b.classList.toggle('caro', !!cost && !S.affordable(s, cost));
     b.setAttribute('aria-pressed', ui.tool === t);
   });
@@ -51,7 +59,8 @@ function tideChart(s) {
   const path = (off) => { let d = ''; for (let k = 0; k < days; k++) for (let j = 0; j < 16; j++) d += `${d ? 'L' : 'M'}${((k + j / 16) * dw).toFixed(1)} ${y(S.levelFor(f[k].peak + off * f[k].band, j / 16)).toFixed(1)}`; return d; };
   const back = (off) => path(off).slice(1).split('L').reverse().join('L');
   const now = S.tideNow(s), x = s.t * dw;
-  const line = (cm, c, name) => `<line x1="0" x2="${C}" y1="${y(cm)}" y2="${y(cm)}" stroke="${c}" stroke-dasharray="3 3"/><text x="${C + 5}" y="${y(cm) + 4}">${name}</text>`;
+  let floor = H;                       // le etichette vicine si spostano in su
+  const line = (cm, c, name) => `<line x1="0" x2="${C}" y1="${y(cm)}" y2="${y(cm)}" stroke="${c}" stroke-dasharray="3 3"/><text x="${C + 5}" y="${floor = Math.min(y(cm) + 4, floor - 11)}">${name}</text>`;
   html($('marea'), `<header class="num"><span>${S.dateLabel(s.day)}</span><b>${Math.round(now)} cm</b></header>
   <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Colmi previsti: ${f.map((d) => `giorno ${d.day}, ${d.peak} centimetri`).join('; ')}">
   <path d="${path(1)}L${back(-1)}Z" fill="#a62464" opacity=".16"/>
@@ -61,6 +70,7 @@ function tideChart(s) {
   <line x1="${x}" x2="${x}" y1="14" y2="${H - 14}" stroke="#a62464" stroke-width="1.5"/><circle cx="${x}" cy="${y(now)}" r="4" fill="#a62464"/></svg>`);
 }
 
+const price = (c) => `${c.ducati} d${c.legna ? ` · ${c.legna} l` : ''}${c.vetro ? ` · ${c.vetro} v` : ''}`;
 export function buildBar(s) {
   const list = Object.keys(BUILDINGS).filter((t) => BUILDINGS[t].chapter <= s.chapter);
   if (s.chapter >= 1) list.push('rialza');
@@ -70,9 +80,9 @@ export function buildBar(s) {
     const b = document.createElement('button'), c = document.createElement('canvas'), d = BUILDINGS[t];
     b.dataset.act = `tool:${t}`; c.setAttribute('aria-hidden', 'true'); icon(c, t);
     const small = document.createElement('small');
-    small.textContent = d ? `${d.cost.ducati} d${d.cost.legna ? ` · ${d.cost.legna} l` : ''}${d.cost.vetro ? ` · ${d.cost.vetro} v` : ''}` : label[t][1];
+    small.textContent = d ? price(S.costOf(s, t)) : label[t][1];
     b.append(c, d?.name ?? label[t][0], small);
-    b.title = d ? `${d.name}: ${costText(d.cost)}` : label[t][0];
+    b.title = d ? `${d.name}: ${costText(S.costOf(s, t))}` : label[t][0];
     return b;
   }));
 }
@@ -90,9 +100,11 @@ export function hint(s, ui, i) {
     else if (d) {
       const b = S.placeBonus(s, ui.tool, i), near = d.radius ? S.around(i, d.radius).filter((j) => BUILDINGS[s.tiles[j].b?.type]?.homes).length : 0;
       const parts = [LEVELS[s.tiles[i].h].name];
-      if (!d.immune) parts.push(`si allaga oltre ${d.stands ?? LEVELS[s.tiles[i].h].floods} cm`);
+      if (!d.immune) parts.push(`si allaga oltre ${S.limitOf(s, i, ui.tool)} cm`);
+      if (d.shelter) parts.push(`edifici protetti: ${S.sides(i).filter((j) => s.tiles[j].b && !BUILDINGS[s.tiles[j].b.type].immune).length}`);
       if (b) parts.push(`resa +${Math.round(b * 100)}%`);
-      if (d.radius) parts.push(ui.tool === 'fornace' ? `case disturbate: ${near}` : `case servite: ${near}`);
+      if (ui.tool === 'idrovora') parts.push(`edifici protetti: ${S.around(i, 2).filter((j) => s.tiles[j].b && !BUILDINGS[s.tiles[j].b.type].immune).length}`);
+      else if (d.radius) parts.push(ui.tool === 'fornace' ? `case disturbate: ${near}` : `case servite: ${near}`);
       if (d.homes && S.around(i, 1).some((j) => s.tiles[j].b?.type === 'fornace')) parts.push('fumo della fornace');
       text = `${parts.join(' · ')}.`;
     }
@@ -113,13 +125,16 @@ function sheet(s, ui) {
   else {
     const d = BUILDINGS[t.b.type], w = S.staffing(s).at[i] ?? 0, y = S.yieldOf(s, i, w);
     body = `${top(t.b.ruin ? `${d.name} in rovina` : d.name)}<p>${d.desc}</p>`;
-    if (!d.immune) body += `<p>${d.stands ? `Resta all’asciutto fino a ${d.stands} cm.` : ground}</p>`;
+    if (!d.immune) body += `<p>${t.b.ruin ? ground : `Resta all’asciutto fino a ${S.limitOf(s, i)} cm.`}</p>`;
     if (t.b.dmg && !t.b.ruin) body += `<p class="male">Danni: ${Math.round(t.b.dmg)}%. Si ripara da solo usando 1 legna al giorno.</p>`;
+    if (t.b.type === 'valle') body += `<p class="num">Nella valle: <b>${Math.floor(t.b.stock)}</b> di pesce${w && t.b.stock < VALLE.max ? `, +${n1(Math.min(VALLE.max - t.b.stock, 3 + t.b.stock * 0.14))} all’alba` : ''}.</p>`;
+    if (t.b.type === 'pozzo' && !t.b.ruin) body += `<p class="${t.b.dmg ? 'male' : 'num'}">${t.b.dmg ? 'Salato: per ora non serve nessuno.' : `Acqua dolce sull’isola: per ${S.water(s)} abitanti su ${s.pop}.`}</p>`;
     if (d.workers) body += `<p class="num">Al lavoro: ${w} su ${d.workers}</p>`;
     if (y) body += y.why ? `<p class="nota">${y.why}</p>` : `<p class="num">All’alba: ${Object.entries(y.out).map(([r, n]) => `+${n1(n)} ${RES[r].name.toLowerCase()}`).join(', ')}${Object.keys(y.use).length ? `, usando ${Object.entries(y.use).map(([r, n]) => `${n1(n)} ${RES[r].name.toLowerCase()}`).join(' e ')}` : ''}</p>`;
     body += '<div class="riga">';
     if (t.b.type === 'approdo') body += '<button class="pieno" data-act="market">Apri il mercato</button>';
     else {
+      if (t.b.type === 'valle') body += btn('raccogli', 'Raccogli');
       if (t.b.dmg) body += btn('ripara', t.b.ruin ? 'Ricostruisci' : 'Ripara subito');
       if (d.workers && !t.b.ruin) body += `<button data-act="toggle">${t.b.off ? 'Riapri' : 'Ferma il lavoro'}</button>`;
       if (s.chapter >= 1 && !t.b.ruin && d.on.includes(t.h + 1)) body += btn('rialza', 'Rialza');
@@ -154,7 +169,7 @@ export function welcome() {
 export function market(s) {
   dialog(`<h2>Mercato</h2><p class="num">Hai ${n0(s.res.ducati)} ducati. Vendere tanto di una merce ne abbassa il prezzo per qualche giorno.</p>
   <table><thead><tr><th>Merce</th><th>Prezzo</th><th>Vendi</th><th>Compra</th><th>Vendi da sola</th></tr></thead><tbody class="num">
-  ${GOODS.map((r) => { const have = Math.floor(s.res[r]), p = s.prices[r], full = s.res[r] + 1 > S.capacity(s);
+  ${GOODS.filter((r) => shown(s, r)).map((r) => { const have = Math.floor(s.res[r]), p = s.prices[r], full = s.res[r] + 1 > S.capacity(s);
     return `<tr><th scope="row"><b>${RES[r].name}</b><br>${have} di ${S.capacity(s)}</th><td>${n1(S.priceOf(s, r))} d<br><span class="${p < 0.9 ? 'male' : 'piano'}">${p < 0.9 ? 'basso' : p > 1.08 ? 'alto' : 'normale'}</span></td>
     <td><button data-act="sell:${r}:5" ${have < 1 ? 'disabled' : ''}>5</button><button data-act="sell:${r}:999" ${have < 1 ? 'disabled' : ''}>Tutto</button></td>
     <td><button data-act="buy:${r}:5" ${full || s.res.ducati < S.buyPrice(s, r) ? 'disabled' : ''} title="${n1(S.buyPrice(s, r))} ducati l’uno">5</button></td>
@@ -174,11 +189,11 @@ export function event(s) {
   dialog(`<h2>${e.title}</h2><p>${e.text}</p><div class="scelte">${e.choices.map((c, k) => `<button data-act="choose:${k}" ${S.choiceOk(s, c) ? '' : 'disabled'}><span>${c[0]}</span><small class="num">${effects(c[1])}</small></button>`).join('')}</div>`, false);
 }
 
-export function chapterDone(k) {
+export function chapterDone(s, k) {
   const c = CHAPTERS[k], next = CHAPTERS[k + 1];
   dialog(`<h2>${c.title}: fatto</h2>${Object.keys(c.reward).length ? `<p>Da Venezia arriva un aiuto: <b>${costText(c.reward)}</b>.</p>` : ''}
   ${c.unlocks ? `<p>Ora puoi costruire: <b>${c.unlocks}</b>${k === 0 ? '. Puoi anche rialzare il terreno' : ''}.</p>` : ''}
-  ${next ? `<h3>${next.title}</h3><p>${next.text}</p>${k === 2 ? `<p class="nota">L’Acqua Granda arriva alla fine del secondo autunno, il giorno ${FINAL_DAY}, a 194 cm. I dossi si allagano a 140.</p>` : ''}` : ''}${closeBtn}`);
+  ${next ? `<h3>${next.title}</h3><p>${next.text}</p>${k === 1 ? '<p class="nota">D’ora in poi Venezia manda ordini a scadenza. Pagano una volta e mezza il mercato, ma chi li manca paga una penale.</p>' : ''}${k === 6 ? `<p class="nota">L’ultima marea arriva il giorno ${s.storm}, a ${STORM_PEAK} cm. Le fondamenta si allagano a 200 e due paratoie ne tolgono 60: per le case che contano servono i murazzi.</p>` : ''}${k === 2 ? `<p class="nota">L’Acqua Granda arriva alla fine del secondo autunno, il giorno ${FINAL_DAY}, a 194 cm. I dossi si allagano a 140.</p>` : ''}` : ''}${closeBtn}`);
 }
 
 const RANKS = [
@@ -187,20 +202,22 @@ const RANKS = [
   ['Superstiti', 'Il fango è alto nelle cucine, ma i lumi sono di nuovo accesi.'],
   ['Sommersi', 'L’acqua si è presa quasi tutto. Chi è rimasto conta i pali che spuntano dal canale.'],
 ];
-export function finale(s) {
-  const f = s.finale, [name, text] = RANKS[f.rank];
-  dialog(`<p class="nota">Dopo l’Acqua Granda</p><div class="voto">${name}</div><p>${text}</p>
-  <table class="num"><tbody><tr><td>Colmo della marea</td><td>${f.peak} cm</td></tr><tr><td>Edifici allagati</td><td>${f.hit} su ${f.all}</td></tr><tr><td>Edifici perduti</td><td>${f.lost}</td></tr><tr><td>Abitanti</td><td>${f.pop}</td></tr><tr><td>Cassa</td><td>${n0(f.ducati)} ducati</td></tr></tbody></table>
+export function finale(s, last) {
+  const f = last ? s.epilogo : s.finale, [name, text] = RANKS[f.rank];
+  dialog(`<p class="nota">${last ? 'Dopo l’ultima marea' : 'Dopo l’Acqua Granda'} · ${S.hard(s).name}</p><div class="voto">${name}</div><p>${text}</p>
+  <table class="num"><tbody><tr><td>Colmo della marea</td><td>${f.peak} cm</td></tr><tr><td>Edifici allagati</td><td>${f.hit} su ${f.all}</td></tr><tr><td>Edifici perduti</td><td>${f.lost}</td></tr><tr><td>Abitanti</td><td>${f.pop}</td></tr><tr><td>Ordini consegnati</td><td>${f.orders}</td></tr><tr><td>Cassa</td><td>${n0(f.ducati)} ducati</td></tr></tbody></table>
+  ${last ? '' : `<p>Non è finita: il mare continua a salire. Il giorno ${s.storm} arriverà una marea ancora più alta.</p>`}
   <div class="scelte"><button class="pieno" data-act="dismiss">Continua a vivere sull’isola</button><button data-act="restart">Nuova isola</button></div>`);
 }
 
-export function menu(sound, cloud) {
+export function menu(s, sound, cloud) {
   dialog(`<h2>Menu</h2><p>La partita si salva da sola a ogni alba${cloud.user ? ', anche online' : ', su questo dispositivo'}.</p><div class="scelte">
-  <button class="pieno" data-act="dismiss">Torna all’isola</button><button data-act="sound">Suono: ${sound ? 'acceso' : 'spento'}</button><button data-act="help">Come si gioca</button>
+  <button class="pieno" data-act="dismiss">Torna all’isola</button><button data-act="sound">Suono: ${sound ? 'acceso' : 'spento'}</button><button data-act="level"><span>Difficoltà: ${S.hard(s).name}</span><small>tocca per cambiarla</small></button><button data-act="help">Come si gioca</button>
   ${cloud.on ? `<button data-act="online">${cloud.user ? 'Salvataggio online' : 'Accedi con Google'}</button>` : ''}<button data-act="export">Esporta il salvataggio</button><button data-act="import">Importa un salvataggio</button><button data-act="restart">Nuova partita</button></div>`);
 }
-export function confirmRestart(online) {
-  dialog(`<h2>Ricominciare?</h2><p>L’isola attuale verrà cancellata. Se vuoi tenerla, prima esporta il salvataggio dal menu.${online ? ' Verrà sostituita anche la partita online.' : ''}</p><div class="scelte"><button data-act="fresh">Cancella e ricomincia</button><button class="pieno" data-act="dismiss">Tieni questa isola</button></div>`);
+export function newIsland(saved, online) {
+  dialog(`<h2>Nuova isola</h2><p>Con quale mare vuoi giocare? Puoi cambiare difficoltà anche dopo, dal menu.</p>${saved ? `<p class="male">L’isola attuale verrà cancellata. Se vuoi tenerla, prima esporta il salvataggio dal menu.${online ? ' Verrà sostituita anche la partita online.' : ''}</p>` : ''}
+  <div class="scelte">${DIFFICULTY.map((d, k) => `<button data-act="fresh:${k}"><span>${d.name}</span><small>${d.text}</small></button>`).join('')}<button class="pieno" data-act="dismiss">${saved ? 'Tieni questa isola' : 'Annulla'}</button></div>`);
 }
 
 /* ---------- salvataggio online ---------- */

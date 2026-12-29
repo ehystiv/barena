@@ -1,8 +1,8 @@
 # Barena
 
-Gestionale di marea ambientato nella laguna veneta. Si parte con quattro abitanti e un casone; ogni giorno l’acqua sale e scende. Peschiere e saline ne hanno bisogno, case e botteghe la temono. Alla fine del secondo autunno arriva l’Acqua Granda, a 194 cm come quella del 1966.
+Gestionale di marea ambientato nella laguna veneta. Si parte con quattro abitanti e un casone; ogni giorno l’acqua sale e scende. Peschiere e saline ne hanno bisogno, case e botteghe la temono. Alla fine del secondo autunno arriva l’Acqua Granda, a 194 cm come quella del 1966. Da lì il mare continua a salire, fino a una seconda prova alla fine del quarto autunno.
 
-Una partita dura circa 20 minuti a velocità 1×, poi si può continuare liberamente.
+La campagna ha 8 capitoli e dura circa 40 minuti a velocità 1×, poi si può continuare liberamente. Tre difficoltà, che si cambiano anche a partita iniziata, e ordini da Venezia a scadenza.
 
 ## Avvio in locale
 
