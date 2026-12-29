@@ -3,6 +3,7 @@ import { seasonOf, tideNow, gated, staffing, yieldOf, around, check } from './si
 import { ART, HW, HH, brush, ruin, shade, boat } from './art.js';
 
 const TOP = [-14, 2, 11, 20, 30];       // altezza in pixel di ogni livello
+const PILES = 2;                        // sul canale si costruisce su pali: quota fissa, non segue l'acqua
 const CM = [[-20, -7], [40, 2], [100, 11], [140, 20], [200, 30], [260, 40]];
 function waterZ(cm) {                   // l'acqua tocca il terreno esattamente alla quota dichiarata
   for (let k = 1; k < CM.length; k++) if (cm <= CM[k][0] || k === CM.length - 1) {
@@ -216,17 +217,17 @@ export class View {
     if (e.near?.has(i)) b.poly(face(this.surface(s, i)), 'rgba(176,48,106,.22)');
     if (t.b) {
       const y = yieldOf(s, i, e.at[i] ?? 0, e.peak);
-      const base = t.h === 0 ? wz : z;
+      const base = t.h ? z : t.b.ruin ? wz : PILES;
       ctx.save();
       if (sunk && t.h > 0) {            // la parte sotto il pelo dell'acqua non si vede
         const l = b.P(0, 1, wz - 4), m = b.P(1, 1, wz - 4), r = b.P(1, 0, wz - 4);
         ctx.beginPath(); ctx.moveTo(...l); ctx.lineTo(...m); ctx.lineTo(...r); ctx.lineTo(r[0], r[1] - 170); ctx.lineTo(l[0], l[1] - 170); ctx.closePath(); ctx.clip();
       }
-      const a = { time: e.time, seed, season: e.season, stock: t.b.stock, afloat: Math.max(0, wz - base), active: !!y && !y.why, closed: e.peak >= 100 && s.t > 0.35 && s.t < 0.85 };
+      const a = { time: e.time, seed, season: e.season, stock: t.b.stock, afloat: Math.max(0, wz - base), water: t.h ? Math.max(0, wz - base) : wz - base, active: !!y && !y.why, closed: e.peak >= 100 && s.t > 0.35 && s.t < 0.85 };
       const pen = brush(ctx, ox, oy - base, t.b.ruin || t.b.off ? null : e.lights);
       if (t.b.ruin) ruin(pen, seed); else ART[t.b.type](pen, a);
       ctx.restore();
-      const top = base + (t.b.type === 'campanile' ? 112 : 46);
+      const top = base + ({ campanile: 112, palafitta: 58, mulino: 56 }[t.b.type] ?? 46);
       if (t.b.dmg && !t.b.ruin) {
         const [x, yy] = b.P(0.5, 0.5, top);
         ctx.fillStyle = '#16323b'; ctx.fillRect(x - 12, yy, 24, 4);
@@ -240,7 +241,8 @@ export class View {
       b.poly(face(this.surface(s, i)), `rgba(${col},.32)`, `rgb(${col})`);
       if (c?.ok && ART[this.tool]) {
         ctx.globalAlpha = 0.65;
-        ART[this.tool](brush(ctx, ox, oy - (t.h === 0 ? wz : z), null), { time: e.time, seed, season: e.season, active: true });
+        const base = t.h ? z : PILES;
+        ART[this.tool](brush(ctx, ox, oy - base, null), { water: t.h ? Math.max(0, wz - base) : wz - base, time: e.time, seed, season: e.season, active: true });
         ctx.globalAlpha = 1;
       }
     }
@@ -323,7 +325,7 @@ export function icon(canvas, type) {
   const W = 72, H = 58, d = Math.min(2, devicePixelRatio || 1);
   canvas.width = W * d; canvas.height = H * d;
   const ctx = canvas.getContext('2d');
-  const k = type === 'campanile' ? 0.46 : 0.78;
+  const k = { campanile: 0.46, mareografo: 0.56, palafitta: 0.68, mulino: 0.68, paratoia: 0.68 }[type] ?? 0.78;
   ctx.setTransform(d * k, 0, 0, d * k, (W / 2) * d, (H - 4 - HH * 2 * k) * d);
   const b = brush(ctx, 0, 0, null);
   const wet = BUILDINGS[type] && Math.max(...BUILDINGS[type].on) <= 1;

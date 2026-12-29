@@ -78,14 +78,16 @@ export const ART = {
     b.box(0.27, 0.33, 0.43, 0.49, 31, 34, STONE);
     smoke(b, 0.35, 0.41, 36, a, 0.35);
   },
+  // Le strutture su pali restano ferme: `water` è la quota dell'acqua (o del terreno) da cui i pali spuntano.
   palafitta(b, a) {
-    for (const [u, v] of [[0.18, 0.2], [0.8, 0.2], [0.18, 0.8], [0.8, 0.8], [0.5, 0.8], [0.8, 0.5]]) b.post(u, v, -6, 17, '#4f3b2d', 2.4);
-    b.box(0.1, 0.12, 0.9, 0.9, 16, 18.5, WOOD);
+    const w = a.water ?? -6;
+    for (const [u, v] of [[0.18, 0.2], [0.8, 0.2], [0.18, 0.8], [0.8, 0.8], [0.5, 0.8], [0.8, 0.5]]) if (w < 27) b.post(u, v, w, 27, '#4f3b2d', 2.4);
+    b.box(0.1, 0.12, 0.9, 0.9, 26, 28.5, WOOD);
     const wall = ['#4f7f86', '#b5574b', '#cf9a4c'][a.seed % 3];
-    b.box(0.2, 0.2, 0.72, 0.68, 18.5, 31, wall);
-    b.winL(0.28, 0.68, 23); b.winL(0.52, 0.68, 23); b.winR(0.72, 0.4, 23);
-    b.gable(0.2, 0.2, 0.72, 0.68, 31, 9, '#6d6a62', wall);
-    b.post(0.86, 0.86, 18, 28, '#4f3b2d', 1.4); b.glow(0.86, 0.86, 28, 1.2);
+    b.box(0.2, 0.2, 0.72, 0.68, 28.5, 41, wall);
+    b.winL(0.28, 0.68, 33); b.winL(0.52, 0.68, 33); b.winR(0.72, 0.4, 33);
+    b.gable(0.2, 0.2, 0.72, 0.68, 41, 9, '#6d6a62', wall);
+    b.post(0.86, 0.86, 28, 38, '#4f3b2d', 1.4); b.glow(0.86, 0.86, 38, 1.2);
   },
   peschiera(b, a) {
     const s = Math.sin(a.time * 1.3 + a.seed) * 0.8;
@@ -155,12 +157,12 @@ export const ART = {
     b.gable(0.1, 0.16, 0.9, 0.84, 16, 10, '#9c5a42', '#cdbb93');
   },
   paratoia(b, a) {
-    b.box(0.02, 0.4, 0.2, 0.62, -6, 22, STONE); 
-    const lift = a.closed ? 13 : 2;
-    b.box(0.2, 0.46, 0.8, 0.54, -6, lift, '#d6a21f');
-    b.box(0.8, 0.4, 0.98, 0.62, -6, 22, STONE);
-    b.box(0.02, 0.46, 0.98, 0.56, 22, 25, '#6b7f83');
-    b.blob(0.1, 0.5, 28, 2, '#b0306a'); b.glow(0.1, 0.5, 28, 1.3); b.blob(0.9, 0.5, 28, 2, '#b0306a'); b.glow(0.9, 0.5, 28, 1.3);
+    const w = a.water ?? -6, top = 36, lift = Math.min(top - 1, w + (a.closed ? 12 : 3));
+    b.box(0.02, 0.4, 0.2, 0.62, w, top, STONE);
+    b.box(0.2, 0.46, 0.8, 0.54, w, lift, '#d6a21f');
+    b.box(0.8, 0.4, 0.98, 0.62, w, top, STONE);
+    b.box(0.02, 0.46, 0.98, 0.56, top, top + 3, '#6b7f83');
+    for (const u of [0.1, 0.9]) { b.blob(u, 0.5, top + 6, 2, '#b0306a'); b.glow(u, 0.5, top + 6, 1.3); }
   },
   campanile(b) {
     b.box(0.22, 0.22, 0.78, 0.78, 0, 5, STONE);
@@ -193,21 +195,26 @@ export const ART = {
     for (let k = 0; k <= 6; k++) { b.post(0.06 + k * 0.147, 0.94, 0, 8, '#6b5239', 1.5); b.post(0.94, 0.06 + k * 0.147, 0, 8, '#6b5239', 1.5); }
   },
   mareografo(b, a) {
-    for (const [u, v] of [[0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]]) b.post(u, v, -6, 13, '#4f3b2d', 2.2);
-    b.box(0.22, 0.22, 0.78, 0.78, 12, 14, WOOD);
-    b.box(0.32, 0.32, 0.68, 0.68, 14, 30, '#f0ead8'); b.winL(0.44, 0.68, 19, 0.12, 6);
-    b.poly([b.P(0.28, 0.72, 30), b.P(0.72, 0.72, 30), b.P(0.5, 0.5, 42)], '#b0306a');
-    b.poly([b.P(0.72, 0.72, 30), b.P(0.72, 0.28, 30), b.P(0.5, 0.5, 42)], '#7f2350');
-    for (let k = 0; k < 5; k++) b.line(b.P(0.9, 0.9, -5 + k * 6), b.P(0.9, 0.9, 1 + k * 6), k % 2 ? '#16323b' : '#f0ead8', 3);
-    const w = Math.sin(a.time * 2 + a.seed) * 0.05; b.line(b.P(0.5, 0.5, 42), b.P(0.5, 0.5, 52), '#3a3330', 1.2); b.line(b.P(0.4 + w, 0.6, 50), b.P(0.6 - w, 0.4, 50), '#3a3330', 1.6);
+    const w = a.water ?? -6;
+    for (const [u, v] of [[0.3, 0.3], [0.7, 0.3], [0.3, 0.7], [0.7, 0.7]]) if (w < 25) b.post(u, v, w, 25, '#4f3b2d', 2.2);
+    b.box(0.22, 0.22, 0.78, 0.78, 24, 26, WOOD);
+    b.box(0.32, 0.32, 0.68, 0.68, 26, 42, '#f0ead8'); b.winL(0.44, 0.68, 31, 0.12, 6);
+    b.poly([b.P(0.28, 0.72, 42), b.P(0.72, 0.72, 42), b.P(0.5, 0.5, 54)], '#b0306a');
+    b.poly([b.P(0.72, 0.72, 42), b.P(0.72, 0.28, 42), b.P(0.5, 0.5, 54)], '#7f2350');
+    // asta graduata: ogni tacca coperta è acqua che sale
+    for (let k = 0; k < 8; k++) { const lo = Math.max(w, -11 + k * 6), hi = -5 + k * 6; if (hi > lo) b.line(b.P(0.9, 0.9, lo), b.P(0.9, 0.9, hi), k % 2 ? '#16323b' : '#f0ead8', 3); }
+    const s = Math.sin(a.time * 2 + a.seed) * 0.05; b.line(b.P(0.5, 0.5, 54), b.P(0.5, 0.5, 64), '#3a3330', 1.2); b.line(b.P(0.4 + s, 0.6, 62), b.P(0.6 - s, 0.4, 62), '#3a3330', 1.6);
   },
   mulino(b, a) {
-    for (const [u, v] of [[0.12, 0.62], [0.68, 0.62], [0.68, 0.14]]) b.post(u, v, -6, 8, '#4f3b2d', 2.4);
-    b.box(0.1, 0.12, 0.7, 0.62, 6, 24, '#d5c39a'); b.winL(0.18, 0.62, 13); b.winL(0.36, 0.62, 13);
-    b.gable(0.1, 0.12, 0.7, 0.62, 24, 11, TILE, '#d5c39a');
-    const [x, y] = b.P(0.52, 0.84, 8), g = b.ctx, r = 12, spin = a.active ? a.time * 0.9 : 0;
+    const w = a.water ?? -6, g = b.ctx;
+    for (const [u, v] of [[0.12, 0.62], [0.68, 0.62], [0.68, 0.14]]) if (w < 18) b.post(u, v, w, 18, '#4f3b2d', 2.4);
+    b.box(0.1, 0.12, 0.7, 0.62, 16, 34, '#d5c39a'); b.winL(0.18, 0.62, 23); b.winL(0.36, 0.62, 23);
+    b.gable(0.1, 0.12, 0.7, 0.62, 34, 11, TILE, '#d5c39a');
+    const [x, y] = b.P(0.52, 0.84, 12), r = 15, spin = a.active ? a.time * 0.9 : 0;
+    g.save(); g.beginPath(); g.rect(x - 30, y - 40, 60, 40 + 12 - w); g.clip();     // le pale entrano nell'acqua
     g.strokeStyle = '#5a4230'; g.lineWidth = 2; g.beginPath(); g.ellipse(x, y, r, r, 0, 0, 7); g.stroke();
     for (let k = 0; k < 8; k++) { const t = spin + (k * Math.PI) / 4; b.line([x, y], [x + Math.cos(t) * (r + 2), y + Math.sin(t) * (r + 2)], '#7a5a40', 1.6); }
+    g.restore();
   },
   idrovora(b, a) {
     b.box(0.14, 0.2, 0.8, 0.74, 0, 19, '#a9573f');
