@@ -47,6 +47,7 @@ async function save() {
   if (!(await store.save(s)) && !warned) { warned = true; UI.toast('Il browser non permette di salvare. Usa Esporta dal menu.', true); }
 }
 document.addEventListener('visibilitychange', () => {
+  Audio.sleep(document.hidden);
   if (frozen) return;
   if (document.hidden) { if (ui.playing) save(); cloud.hide(); } else cloud.show(s.last);
 });
