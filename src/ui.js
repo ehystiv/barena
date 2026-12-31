@@ -35,7 +35,8 @@ export function hud(s, ui) {
 
   const c = CHAPTERS[s.chapter];
   $('capitolo').hidden = !c;
-  if (c) html($('capitolo'), `<summary>${c.title}</summary><p>${c.text}</p><ul>${S.goals(s).map((g) => `<li class="${g.done ? 'fatto' : ''}"><span>${g.text}</span><span class="num">${g.now}/${g.of}</span></li>`).join('')}</ul>`);
+  const goals = c ? S.goals(s) : [], next = goals.find((g) => !g.done);
+  if (c) html($('capitolo'), `<summary>${c.title}${next ? `<small>${next.text} <b class="num">${next.now}/${next.of}</b></small>` : ''}</summary><p>${c.text}</p><ul>${goals.map((g) => `<li class="${g.done ? 'fatto' : ''}"><span>${g.text}</span><span class="num">${g.now}/${g.of}</span></li>`).join('')}</ul>`);
 
   const o = s.order, left = o ? o.due - s.day : 0;
   $('ordine').hidden = !o;

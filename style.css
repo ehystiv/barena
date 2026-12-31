@@ -52,6 +52,8 @@ body.titolo::before { content: ""; position: fixed; inset: 0; z-index: 0; pointe
 .ris b { font-size: 18px; line-height: 1.2; } .ris small { font-size: 12px; margin-left: 4px; }
 #capitolo { width: 300px; padding: 10px 14px; }
 #capitolo summary { font: 600 18px/1.2 var(--serif); cursor: pointer; }
+#capitolo summary small { display: block; margin-top: 4px; font: 14px/1.35 var(--sans); }
+#capitolo summary small b { white-space: nowrap; } #capitolo[open] summary small { display: none; }
 #capitolo p { font-size: 14px; margin: 6px 0; color: var(--ink2); }
 #capitolo ul { list-style: none; padding: 0; font-size: 14px; }
 #capitolo li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-top: 1px solid #b4c8c7; }
@@ -119,9 +121,15 @@ dialog select { font: inherit; font-size: 14px; padding: 5px; background: #fff; 
   .ris { min-width: 0; padding: 0 4px; text-align: center; }
   .ris span { font-size: 11px; justify-content: center; } .ris i { display: none; }
   .ris b { font-size: 15px; } .ris small { display: block; margin: 0; font-size: 11px; }
-  #capitolo { width: calc(50vw - 9px); padding: 7px 10px; } #capitolo[open] { width: 100%; z-index: 2; }
-  #capitolo summary { font-size: 15px; }
-  #ordine { width: calc(50vw - 9px); padding: 6px 10px; font-size: 13px; }
+  /* Le missioni aperte stanno sopra la marea: senza z-index su #alto il bollettino ne copre metà. */
+  #alto:has(#capitolo[open]) { z-index: 3; }
+  #capitolo { width: calc(50vw - 9px); padding: 8px 10px; } #capitolo summary { font-size: 16px; }
+  #capitolo[open] { width: 100%; padding: 12px 14px; max-height: calc(100dvh - 225px); overflow: auto; }
+  #capitolo[open] summary { font-size: 20px; }
+  #capitolo[open] :is(p, ul) { font-size: 16px; } #capitolo[open] p { color: var(--ink); margin: 8px 0 10px; }
+  #capitolo[open] li { padding: 8px 0; }
+  #ordine { width: calc(50vw - 9px); padding: 8px 10px; } #ordine button { min-height: 40px; padding: 4px 14px; }
+  #capitolo[open] ~ #ordine { width: 100%; padding: 8px 14px; }
   #lato { top: 74px; width: min(300px, calc(50vw - 9px)); }
   #lato:has(#scheda:not([hidden])) { z-index: 2; }
   #scheda { position: fixed; left: 6px; right: 6px; bottom: 176px; max-height: 46dvh; }
@@ -136,5 +144,7 @@ dialog select { font: inherit; font-size: 14px; padding: 5px; background: #fff; 
   dialog table:has(select) td button { display: block; padding: 5px 7px; }
   dialog select { width: 74px; font-size: 13px; padding: 5px 2px; }
 }
+@media (max-width: 1000px) and (max-height: 640px) { #capitolo[open] ~ #ordine { display: none; } }
+@media (max-width: 350px) { #comandi { gap: 0; } #comandi button { padding: 6px; } }
 @media (max-height: 520px) { #capitolo:not([open]) p { display: none; } #cantiere canvas { height: 34px; width: 42px; } }
 @media (prefers-reduced-motion: reduce) { #messaggi p { animation: none; } }

@@ -169,7 +169,11 @@ function perform(tool, i) {
 function tap(i) {
   if (i < 0) { ui.selected = -1; refresh(); return; }
   if (ui.tool) perform(ui.tool, i);
-  else { ui.selected = ui.selected === i ? -1 : i; refresh(); }
+  else {
+    ui.selected = ui.selected === i ? -1 : i;
+    if (ui.selected >= 0 && innerWidth <= 1000) $('capitolo').open = false;   // sul telefono coprirebbero la scheda
+    refresh();
+  }
 }
 
 const actions = {
